@@ -7,8 +7,8 @@ import (
 )
 
 type Config struct {
-	Db_url 		  string `json:"db_url"`
-	Current_user_name string `json:"current_user_name"`
+	DbURL		  string `json:"db_url"`
+	CurrentUserName string `json:"current_user_name"`
 }
 
 func getPath() (string, error) {
@@ -56,7 +56,7 @@ func getConfig(data []byte) (Config, error) {
 }
 
 func (cfg *Config) SetUser(username string) error {
-	cfg.Current_user_name = username
+	cfg.CurrentUserName = username
 	path, err := getPath()
 	if err != nil {
 		return err

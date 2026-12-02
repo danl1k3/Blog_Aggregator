@@ -6,4 +6,4 @@ RETURNING *;
 -- name: GetUser :one
 SELECT *
 FROM users
-WHERE name like '$1';
+WHERE name = $1;

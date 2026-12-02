@@ -4,10 +4,16 @@ import (
 	"github.com/danl1k3/blog_gator/internal/config"
 	"log"
 	"os"
+	"database/sql"
+	"github.com/danl1k3/blog_gator/internal/database"
+
 )
+
+import _ "github.com/lib/pq"
 
 type state struct {
 	cfg *config.Config
+	db *database.Queries
 }
 
 func main() {
@@ -19,9 +25,17 @@ func main() {
 	// Create and Update config
 	s := state{}
 	s.cfg = &cfg
+	
+	dbURL := cfg.DbURL
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		log.Fatal("SqlOpen crashed: %v", err)
+	}
+	s.db = database.New(db)
 
 	cmds := commands{map[string]func(*state, command) error{}}
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
 	if len(os.Args) < 2 {
 		log.Fatal("Must specify arguments")
 

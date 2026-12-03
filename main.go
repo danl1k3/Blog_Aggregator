@@ -29,15 +29,17 @@ func main() {
 	dbURL := cfg.DbURL
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
-		log.Fatal("SqlOpen crashed: %v", err)
+		log.Fatalf("SqlOpen crashed: %v", err)
 	}
 	s.db = database.New(db)
 
 	cmds := commands{map[string]func(*state, command) error{}}
 	cmds.register("login", handlerLogin)
 	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
+	cmds.register("users", handlerUsers)
 	if len(os.Args) < 2 {
-		log.Fatal("Must specify arguments")
+		log.Fatal("Must specify aruments")
 
 	}
 	err = cmds.run(&s, command{name: os.Args[1], args: os.Args[2:]})

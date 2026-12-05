@@ -57,6 +57,10 @@ func handlerUsers(s *state, cmd command) error {
 	if err != nil {
 		fmt.Errorf("Error while listing users: %v", err)
 	}
+	if len(users) < 1 {
+		fmt.Println("No users yet...")
+		return nil
+	}
 	for _, user := range users {
 		if user.Name == s.cfg.CurrentUserName {
 			fmt.Printf("* %s (current)\n", user.Name)

@@ -9,20 +9,13 @@ import (
 	"github.com/danl1k3/blog_gator/internal/database"
 )
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) < 2 {
 		return errors.New("Not enough arguments")
 	}
 	feedName := cmd.args[0]
 	feedUrl := cmd.args[1]
-	userName := s.cfg.CurrentUserName
-	
-	// Get user from DB
-	user, err := s.db.GetUser(context.Background(), userName)
-	if err != nil {
-		return fmt.Errorf("Failed to retrieve user with name: %s, Error: %v", userName, err)
-	}
-
+		
 	// Create new feed
 	feedParams := database.CreateFeedParams{
 		ID: uuid.New(),
@@ -38,6 +31,19 @@ func handlerAddFeed(s *state, cmd command) error {
 	}
 	fmt.Printf("%+v\n", feed)
 
+	// Add to FeedFollows
+	feedFollowsParams := database.CreateFeedFollowParams{
+						ID: uuid.New(),
+						CreatedAt: time.Now(),
+						UpdatedAt: time.Now(),
+						UserID: user.ID,
+						FeedID: feed.ID,
+					}
+	_, err = s.db.CreateFeedFollow(context.Background(), feedFollowsParams)
+	if err != nil {
+		return fmt.Errorf("Failed to create feed: %v", err)
+	}
+	fmt.Printf("Added %s to %s feed", feed.Name, user.Name)
 	return nil
 }
 

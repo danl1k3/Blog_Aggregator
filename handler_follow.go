@@ -34,7 +34,7 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 		return fmt.Errorf("Error writing to follow_feed: %v", err)
 	}
 	
-	fmt.Printf("%s now follow %s", user.Name, feed.Name)
+	fmt.Printf("%s now follow %s\n", user.Name, feed.Name)
 
 	return nil
 }
@@ -70,6 +70,6 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 		return fmt.Errorf("Error deleting %s from feed: %v", feed.Name, err)
 	}
 	
-	fmt.Printf("You successfuly deleted %s from your feed", feed.Name)
+	fmt.Printf("You successfuly deleted %s from your feed\n", feed.Name)
 	return nil
 }

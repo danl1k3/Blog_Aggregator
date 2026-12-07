@@ -7,6 +7,9 @@ import (
 	"time"
 	"errors"
 	"github.com/danl1k3/blog_gator/internal/database"
+	"database/sql"
+	"log"
+	"strings"
 )
 
 func handlerAddFeed(s *state, cmd command, user database.User) error {
@@ -43,7 +46,7 @@ func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if err != nil {
 		return fmt.Errorf("Failed to create feed: %v", err)
 	}
-	fmt.Printf("Added %s to %s feed", feed.Name, user.Name)
+	fmt.Printf("Added %s to %s feed\n", feed.Name, user.Name)
 	return nil
 }
 
@@ -62,32 +65,53 @@ func handlerFeeds(s *state, cmd command) error {
 func scrapeFeeds(s *state) error {
 	nextFeed, err := s.db.GetNextFeedToFetch(context.Background())
 	if err != nil {
-		return fmt.Errorf("Error trying to get next feed: %v", err)
+		return fmt.Errorf("error trying to get next feed: %w", err)
 	}
-	
+
 	markFeedParams := database.MarkFeedFetchedParams{ID: nextFeed.ID}
 	_, err = s.db.MarkFeedFetched(context.Background(), markFeedParams)
 	if err != nil {
-		return fmt.Errorf("Error marking feed as fetched: %v", err)
+		return fmt.Errorf("error marking feed as fetched: %w", err)
 	}
-		
-	ptr_feed, err := fetchFeed(context.Background(), nextFeed.Url)
+
+	feedData, err := fetchFeed(context.Background(), nextFeed.Url)
 	if err != nil {
-		return fmt.Errorf("Cannot fetch feed: %v", err)
+		return fmt.Errorf("error scraping feed %s (%s): %v", nextFeed.Name, nextFeed.Url, err)
 	}
-	feed := *ptr_feed
 
-	fmt.Printf("--- Feed: %s ---\n", feed.Channel.Title)
-	fmt.Printf("Link: %s\n", feed.Channel.Link)
-	fmt.Printf("Description: %s\n\n", feed.Channel.Description)
+	for _, item := range feedData.Channel.Item {
+		publishedAt := sql.NullTime{}
+		if t, err := time.Parse(time.RFC1123Z, item.PubDate); err == nil {
+			publishedAt = sql.NullTime{
+				Time:  t,
+				Valid: true,
+			}
+		}
 
-	fmt.Println("Posts:")
-	for _, item := range feed.Channel.Item {
-    		fmt.Printf("  * %s\n", item.Title)
-    		fmt.Printf("    Link: %s\n", item.Link)
-    		fmt.Printf("    Published: %s\n", item.PubDate)
-    		fmt.Println()
+		createPostParams := database.CreatePostParams{
+			ID:          uuid.New(),
+			CreatedAt:   time.Now().UTC(),
+			UpdatedAt:   time.Now().UTC(),
+			FeedID:      nextFeed.ID,
+			Title:       item.Title,
+			Url:         item.Link,
+			Description: sql.NullString{
+      				String: item.Description,
+        			Valid:  item.Description != "",
+    			},
+			PublishedAt: publishedAt,
+		}
+
+		_, err = s.db.CreatePost(context.Background(), createPostParams)
+		if err != nil {
+			if strings.Contains(err.Error(), "duplicate key value violates unique constraint") {
+				continue
+			}
+			log.Printf("couldn't create post: %v", err)
+			continue
+		}
 	}
+
 	return nil
-
 }
+

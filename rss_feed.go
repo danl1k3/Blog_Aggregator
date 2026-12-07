@@ -40,12 +40,17 @@ func fetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error) {
 		return nil, fmt.Errorf("Error while making the request: %v", err)
 	}
 	
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+    		return nil, fmt.Errorf("bad status code: %d", res.StatusCode)
+	}
+
 	// Recieve the request
 	defer res.Body.Close()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, fmt.Errorf("Error while reading body: %v", err)
 	}
+	
 
 	// Decode the body
 	var rss_feed RSSFeed

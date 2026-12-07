@@ -58,3 +58,36 @@ func handlerFeeds(s *state, cmd command) error {
 	}
 	return nil
 }
+
+func scrapeFeeds(s *state) error {
+	nextFeed, err := s.db.GetNextFeedToFetch(context.Background())
+	if err != nil {
+		return fmt.Errorf("Error trying to get next feed: %v", err)
+	}
+	
+	markFeedParams := database.MarkFeedFetchedParams{ID: nextFeed.ID}
+	_, err = s.db.MarkFeedFetched(context.Background(), markFeedParams)
+	if err != nil {
+		return fmt.Errorf("Error marking feed as fetched: %v", err)
+	}
+		
+	ptr_feed, err := fetchFeed(context.Background(), nextFeed.Url)
+	if err != nil {
+		return fmt.Errorf("Cannot fetch feed: %v", err)
+	}
+	feed := *ptr_feed
+
+	fmt.Printf("--- Feed: %s ---\n", feed.Channel.Title)
+	fmt.Printf("Link: %s\n", feed.Channel.Link)
+	fmt.Printf("Description: %s\n\n", feed.Channel.Description)
+
+	fmt.Println("Posts:")
+	for _, item := range feed.Channel.Item {
+    		fmt.Printf("  * %s\n", item.Title)
+    		fmt.Printf("    Link: %s\n", item.Link)
+    		fmt.Printf("    Published: %s\n", item.PubDate)
+    		fmt.Println()
+	}
+	return nil
+
+}
